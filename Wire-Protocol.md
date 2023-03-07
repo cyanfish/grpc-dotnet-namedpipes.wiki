@@ -11,18 +11,90 @@
 3. **Initialization.**
 - Once the pipe connection is initiated, the client sends a `RequestInit` message with the fully qualified name of the method to call, and optionally a deadline.
 - The client then sends a `Headers` message with any gRPC request headers.
-- For unary and server-streaming methods, the client also sends the payload for gRPC request message (see 4).
 - Pipe connections currently cannot be reused for multiple calls, a new pipe connection must be made for each. (This may be changed in the future.)
 
-4. **Payloads.**
+4. **Client requests.**
+- For unary and server-streaming methods, the client sends a `PayloadInfo` message and the request payload immediately after sending the headers.
+- For client-streaming and duplex methods, the client can send any number of request payloads at any time. This should be followed by a `RequestControl` message with a value of `stream_end` once there are no more request payloads to be sent.
+
+5. **Server responses.**
+- For unary and client-streaming methods, the server sends a `PayloadInfo` message, the response payload, and a `Trailers` message after processing is complete (and in the case of client-streaming after receiving `stream_end`).
+- For server-streaming and duplex methods, the server can send any number of request payloads at any time. This is followed by a `Trailers` message after processing is complete (and in the case of duplex after receiving `stream_end`).
+
+6. **Cancellation.** At any time between sending the headers and receiving the trailers, the client can send a `RequestControl` message with a value of `cancel` that indicates the server should stop processing and send the trailers with a cancellation error.
+
+7. **Deadlines.** If a deadline was specified by the client and is exceeded, the server should stop processing and send the trailers with a deadline error.
+
+8. **Errors.** At any time after receiving the headers the server may send the trailers with an error code.
+
+9. **Termination.**
+- Once the server sends the trailers the communication is over and the pipe may be closed.
+- The `Trailers` message includes any error code/message if applicable as well as gRPC response trailers.
+- If no error code is specified the method call is considered a success.
+
+10. **Payloads.**
 - A `PayloadInfo` message includes the number of bytes in the payload as well as an in_same_packet flag. 
 - If in_same_packet is true, the bytes of the payload immediately follow the `PayloadInfo` message.
-  - e.g. Packet 1 { PayloadInfo 1, Payload 1, PayloadInfo 2, Payload 2 }
+  - e.g. `[ PayloadInfo $payload1 PayloadInfo $payload2 ]`
 - If in_same_packet is false, the bytes of the payload are in a separate packet on their own.
-  - e.g. Packet 1 { PayloadInfo 1, PayloadInfo 2} Packet 2 { Payload 1 } Packet 3 { Payload 2 }
+  - e.g. `[ PayloadInfo PayloadInfo ] [ $payload1 ] [ $payload2 ]`
+
+11. **Performance notes.** Where possible, multiple messages (aside from large payloads) should be combined into a single packet. Choosing to use a payload in a separate packet should be done for large payloads, e.g. >15 kiB.
+
+12. **Protocol violations.** There is no guarantee of client or server behavior if this protocol is violated. (This may be changed in the future.)
+
+13. **Cross-platform support.** For Mac/Linux we currently use dotnet's named pipe abstraction which uses a [fifo](https://github.com/dotnet/runtime/issues/14633). The protocol is the same except that rather than using message-based transport to delimit packets, instead each packet is prefixed with 4 bytes (using system endianness) that is an int32 indicating the number of subsequent bytes in the packet.
 
 
+**Examples**
 
-**Performance notes.** Where possible, multiple messages (aside from large payloads) should be combined into a single packet. Choosing to use a payload in a separate packet should be done for large payloads, e.g. >15 kiB.
+- `PI` = `PayloadInfo`
+- `$x` = raw binary payload x
 
-For Mac/Linux we currently use dotnet's named pipe abstraction which uses a [fifo](https://github.com/dotnet/runtime/issues/14633). The protocol is the same except that rather than using message-based transport to delimit packets, instead each packet is prefixed with 4 bytes (using system endianness) that is an int32 indicating the number of subsequent bytes in the packet.
+Unary call
+
+```
+Client => [ RequestInit Headers PI $a ]
+
+Server =>                               [ PI $b Trailers ]
+```
+
+Client-streaming call
+
+```
+Client => [ RequestInit Headers ] [ PI $a1 ] [ PI $a2 ] [ stream_end ]
+
+Server =>                                                              [ PI $b Trailers ]
+```
+
+Server-streaming call
+
+```
+Client => [ RequestInit Headers PI $a ]
+
+Server =>                               [ PI $b1 ] [ PI $b2 ] [ Trailers ]
+```
+
+Duplex call
+
+```
+Client => [ RequestInit Headers ] [ PI $a1 ]             [ PI $a2 ] [ stream_end ]
+
+Server =>                                    [ PI $b1 ]                           [ PI $b2 ] [ Trailers ]
+```
+
+Cancellation
+
+```
+Client => [ RequestInit Headers PI $a ] [ cancel ]
+
+Server =>                                          [ Trailers ]
+```
+
+Payload outside packet
+
+```
+Client => [ RequestInit Headers PI ] [ $a ]
+
+Server =>                                   [ PI $b Trailers ]
+```
