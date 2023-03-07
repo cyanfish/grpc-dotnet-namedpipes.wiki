@@ -5,7 +5,8 @@
 
 2. **Data representation.**
 - Like gRPC itself, this wire protocol uses protobufs for protocol messages.
-- The `TransportMessage` proto is defined [here](https://github.com/cyanfish/grpc-dotnet-namedpipes/blob/master/GrpcDotNetNamedPipes/Internal/transport.proto) and includes several types of messages in a oneof.
+- The `TransportMessage` proto is defined [here](https://github.com/cyanfish/grpc-dotnet-namedpipes/blob/master/GrpcDotNetNamedPipes/Internal/transport.proto) and includes several types of messages in a oneof:
+  - `RequestInit`, `Headers`, `PayloadInfo`, `RequestControl`, `Trailers`
 
 3. **Initialization.**
 - Once the pipe connection is initiated, the client sends a `RequestInit` message with the fully qualified name of the method to call, and optionally a deadline.
@@ -18,7 +19,7 @@
 - If in_same_packet is true, the bytes of the payload immediately follow the `PayloadInfo` message.
   - e.g. Packet 1 { PayloadInfo 1, Payload 1, PayloadInfo 2, Payload 2 }
 - If in_same_packet is false, the bytes of the payload are in a separate packet on their own.
-  - e.g. Packet 1 { PayloadInfo 1, PayloadInfo 2} Packet 2 { Payload 1} Packet 3 { Payload 2 }
+  - e.g. Packet 1 { PayloadInfo 1, PayloadInfo 2} Packet 2 { Payload 1 } Packet 3 { Payload 2 }
 
 
 
