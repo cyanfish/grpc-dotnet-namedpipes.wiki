@@ -4,7 +4,7 @@
 - A packet may contain any number of `TransportMessage` protos or raw binary payloads in sequence with no delimiting.
 
 2. **Data representation.**
-- Like gRPC itself, this wire protocol uses protobufs for protocol messages.
+- This wire protocol uses protobufs for protocol messages.
 - The `TransportMessage` proto is defined [here](https://github.com/cyanfish/grpc-dotnet-namedpipes/blob/master/GrpcDotNetNamedPipes/Internal/transport.proto) and includes several types of messages in a oneof:
   - `RequestInit`, `Headers`, `PayloadInfo`, `RequestControl`, `Trailers`
 
