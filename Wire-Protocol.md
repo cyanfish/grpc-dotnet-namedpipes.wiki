@@ -1,7 +1,7 @@
 1. **Communication.**
 - Communication is performed using packets.
 - The contents of a named pipe message are a single packet.
-- A packet may contain any number of `TransportMessage` protos or raw payloads in sequence with no delimiting.
+- A packet may contain any number of `TransportMessage` protos or raw binary payloads in sequence with no delimiting.
 
 2. **Data representation.**
 - Like gRPC itself, this wire protocol uses protobufs for protocol messages.
