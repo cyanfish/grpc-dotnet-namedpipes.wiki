@@ -29,7 +29,7 @@
 
 9. **Termination.**
 - Once the server sends the trailers the communication is over and the pipe may be closed.
-- The `Trailers` message includes any error code/message if applicable as well as gRPC response trailers.
+- The `Trailers` message includes any error [code](https://grpc.github.io/grpc/core/md_doc_statuscodes.html)/message if applicable as well as gRPC response trailers.
 - For a successful method call, status_code should be set to 0 (OK) and status_detail to an empty string.
 
 10. **Payloads.**
