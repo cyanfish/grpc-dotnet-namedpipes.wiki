@@ -30,7 +30,7 @@
 9. **Termination.**
 - Once the server sends the trailers the communication is over and the pipe may be closed.
 - The `Trailers` message includes any error code/message if applicable as well as gRPC response trailers.
-- If no error code is specified the method call is considered a success.
+- For a successful method call, status_code should be set to 0 (OK) and status_detail to an empty string.
 
 10. **Payloads.**
 - A `PayloadInfo` message includes the number of bytes in the payload as well as an in_same_packet flag. 
